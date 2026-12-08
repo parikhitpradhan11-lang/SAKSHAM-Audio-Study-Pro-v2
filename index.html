@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAKSHAM Audio Study Studio Pro</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --primary: #3b82f6;
+      --accent: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --purple: #8b5cf6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      max-width: 720px;
+      margin-inline: auto;
+    }
+    header {
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 1.25rem; margin: 0; color: #60a5fa; }
+    .subtitle { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+    .tab-btn {
+      flex: 1;
+      padding: 10px 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); border-color: var(--primary); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    select, input[type="text"], textarea {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 12px;
+    }
+    textarea { min-height: 130px; resize: vertical; }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .mic-area { text-align: center; padding: 14px 0; }
+    .mic-btn {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      border: none;
+      background: var(--primary);
+      color: white;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(59, 130, 246, 0.4);
+    }
+    .mic-btn.listening {
+      background: var(--danger);
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    .btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      color: white;
+      font-size: 0.88rem;
+    }
+    .btn-primary { background: var(--primary); }
+    .btn-success { background: var(--accent); }
+    .btn-warning { background: var(--warning); color: #0f172a; }
+    .btn-danger { background: var(--danger); }
+    .btn-purple { background: var(--purple); }
+    .btn-secondary { background: #334155; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .upload-tile {
+      background: #0f172a;
+      border: 1px dashed #3b82f6;
+      border-radius: 12px;
+      padding: 14px 10px;
+      text-align: center;
+      cursor: pointer;
+      color: #93c5fd;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+    .upload-tile span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 400;
+      margin-top: 4px;
+    }
+    .answer-box {
+      background: #0f172a;
+      border-left: 4px solid var(--accent);
+      padding: 14px;
+      border-radius: 8px;
+      margin-top: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      padding: 3px 10px;
+      border-radius: 99px;
+      background: #334155;
+      color: #93c5fd;
+      margin-bottom: 8px;
+    }
+    .note-item {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .note-item.hard-marked { border-left: 4px solid var(--warning); }
+    .note-title { font-weight: 700; color: #60a5fa; margin-bottom: 4px; }
+    .note-preview { font-size: 0.85rem; color: var(--muted); max-height: 60px; overflow: hidden; }
+    .hidden { display: none; }
+    .status-msg { font-size: 0.88rem; color: #38bdf8; margin-top: 10px; text-align: center; font-weight: 500; }
+    .scan-box {
+      background: #0f172a;
+      border: 1px solid #3b82f6;
+      padding: 10px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      color: #93c5fd;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>SAKSHAM Audio Studio Pro</h1>
+    <div class="subtitle">Voice Q&A • Radio Auto-Play • Ulta Oral Test • Camera & PDF OCR</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('study')">Poochhein & Sunein</button>
+    <button class="tab-btn" onclick="switchTab('oral')">Ulta Test (Exam)</button>
+    <button class="tab-btn" onclick="switchTab('notes')">Notes Upload</button>
+  </div>
+
+  <!-- TAB 1: VOICE Q&A & RADIO MODE -->
+  <div id="tab-study">
+    <div class="card">
+      <div class="controls-grid">
+        <div>
+          <label for="langSelect">Bhasha:</label>
+          <select id="langSelect">
+            <option value="hi-IN" selected>Hindi / Hinglish</option>
+            <option value="en-IN">English (India)</option>
+            <option value="as-IN">Assamese</option>
+          </select>
+        </div>
+        <div>
+          <label for="speedSelect">Bolne ki Speed:</label>
+          <select id="speedSelect">
+            <option value="0.75">0.75x (Slow - Samajhne ke liye)</option>
+            <option value="0.95" selected>1.0x (Normal)</option>
+            <option value="1.2">1.2x (Fast Revision)</option>
+            <option value="1.4">1.4x (Super Fast)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- NEW: HANDS-FREE RADIO MODE -->
+      <div class="btn-row" style="margin-bottom: 12px; justify-content: center;">
+        <button class="btn btn-purple" onclick="startRadioMode(false)">Radio Mode: Saare Notes Sunein</button>
+        <button class="btn btn-warning" onclick="startRadioMode(true)">Sirf Hard Notes Repeat Karein</button>
+      </div>
+      <div id="radioStatus" class="scan-box hidden"></div>
+
+      <div class="mic-area">
+        <button id="micBtn" class="mic-btn" onclick="toggleMic('qa')">MIC</button>
+        <div id="micStatus" class="status-msg">MIC dabakar apna sawal bolein</div>
+      </div>
+
+      <label for="questionInput">Ya yahan sawal likhein / edit karein:</label>
+      <input type="text" id="questionInput" placeholder="Jaise: Parison sag kya hota hai? ya 5S ke steps batao..." />
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="searchAnswer()">Jawab Dhoondhein & Sunein</button>
+        <button class="btn btn-danger" onclick="stopAllAudio()">Sab Rokein</button>
+      </div>
+    </div>
+
+    <!-- ANSWER & CORRECTION CARD -->
+    <div id="answerCard" class="card hidden">
+      <span id="sourceBadge" class="badge">Notes se mila</span>
+      <div id="answerText" class="answer-box"></div>
+
+      <div class="btn-row" style="margin-top: 14px;">
+        <button class="btn btn-success" onclick="speakText(currentAnswer)">Dubara Sunein</button>
+        <button class="btn btn-warning" onclick="openCorrectionBox()">Jawab Galat Hai? Theek Karein</button>
+      </div>
+
+      <!-- CORRECTION SECTION -->
+      <div id="correctionBox" class="hidden" style="margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px;">
+        <label><strong>Sahi Jawab Likhein ya Camera/Gallery/PDF Upload Karein:</strong></label>
+        <textarea id="correctedInput" placeholder="Yahan sahi jawab likhein... Agli baar app yahi sahi jawab sunayega."></textarea>
+        
+        <div class="btn-row" style="margin-bottom: 10px;">
+          <button class="btn btn-secondary" onclick="document.getElementById('fixCamInput').click()">Camera Photo</button>
+          <button class="btn btn-secondary" onclick="document.getElementById('fixFileInput').click()">Gallery / PDF</button>
+        </div>
+        <input type="file" id="fixCamInput" accept="image/*" capture="environment" class="hidden" onchange="processMultipleFiles(event, 'correctedInput', 'fixScanStatus')" />
+        <input type="file" id="fixFileInput" accept="image/*,.pdf,.txt,.md" multiple class="hidden" onchange="processMultipleFiles(event, 'correctedInput', 'fixScanStatus')" />
+        <div id="fixScanStatus" class="scan-box hidden"></div>
+
+        <div class="btn-row">
+          <button class="btn btn-success" onclick="saveCorrection()">Sahi Jawab Save Karein</button>
+          <button class="btn btn-secondary" onclick="closeCorrectionBox()">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: ULTA TEST (ORAL EXAM MODE) -->
+  <div id="tab-oral" class="hidden">
+    <div class="card">
+      <h3 style="margin-top:0; font-size:1.05rem; color:#c084fc;">Ulta Test: App Sawal Puchega, Aap Bolkar Jawab Denge</h3>
+      <p style="font-size:0.84rem; color:var(--muted); margin-top:0;">
+        App aapke notes se topic bolega. Aap MIC dabakar apne man se jawab bolein—app check karke batayega ki aapne kitne main points sahi bole!
+      </p>
+
+      <div class="btn-row" style="margin-bottom: 14px;">
+        <button class="btn btn-purple" onclick="nextOralQuestion()">Naya Sawal Puchein</button>
+        <button class="btn btn-secondary" onclick="revealOralAnswer()">Asli Jawab Sunein</button>
+      </div>
+
+      <div id="oralQuestionBox" class="answer-box" style="border-left-color: var(--purple);">
+        'Naya Sawal Puchein' button dabayein...
+      </div>
+
+      <div class="mic-area">
+        <button id="oralMicBtn" class="mic-btn" style="background: var(--purple);" onclick="toggleMic('oral')">JAWAB BOLEIN</button>
+        <div id="oralMicStatus" class="status-msg">Jawab bolne ke liye button dabayein</div>
+      </div>
+
+      <div id="oralResultBox" class="answer-box hidden"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: NOTES MANAGER -->
+  <div id="tab-notes" class="hidden">
+    <div class="card">
+      <h3 style="margin-top:0; font-size:1.05rem;">Camera, Gallery Photos ya Pura PDF Upload Karein</h3>
+      
+      <div class="upload-grid">
+        <div class="upload-tile" onclick="document.getElementById('cameraInput').click()">
+          Camera se Photo
+          <span>Seedhe note ki photo khinchein</span>
+        </div>
+        <div class="upload-tile" onclick="document.getElementById('galleryPdfInput').click()">
+          Gallery / Pura PDF
+          <span>Multiple photos ya PDF chunein</span>
+        </div>
+      </div>
+
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="processMultipleFiles(event, 'noteContent', 'scanStatus')" />
+      <input type="file" id="galleryPdfInput" accept="image/*,.pdf,.txt,.md" multiple class="hidden" onchange="processMultipleFiles(event, 'noteContent', 'scanStatus')" />
+
+      <div id="scanStatus" class="scan-box hidden"></div>
+
+      <label>Topic / Chapter ka Naam:</label>
+      <input type="text" id="noteTitle" placeholder="Jaise: Extrusion Blow Moulding Notes" />
+
+      <label>Scanned Text (Saare pages ka text yahan aayega):</label>
+      <textarea id="noteContent" placeholder="Camera se photo khinchne ya Gallery/PDF upload karne par saara text apne aap yahan aa jayega..."></textarea>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="saveNote()">Note Save Karein</button>
+        <button class="btn btn-secondary" onclick="clearForm()">Clear</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0; font-size:1.05rem;">Saved Notes (<span id="noteCount">0</span>)</h3>
+      <div id="notesList"></div>
+    </div>
+  </div>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const STORAGE_NOTES = 'saksham_notes_v3';
+    const STORAGE_FIXES = 'saksham_fixes_v3';
+
+    let notes = JSON.parse(localStorage.getItem(STORAGE_NOTES)) || [
+      {
+        id: 1,
+        title: "5S & Shop Floor Basics (Sample)",
+        content: "5S ke 5 steps hain: 1. Seiri (Sort - zaroori aur bekar saman alag karna), 2. Seiton (Set in Order - har tool ko sahi jagah rakhna), 3. Seiso (Shine - machine aur area ki safai), 4. Seiketsu (Standardize - niyam banana), 5. Shitsuke (Sustain - discipline banaye rakhna).",
+        isHard: false
+      }
+    ];
+
+    let customFixes = JSON.parse(localStorage.getItem(STORAGE_FIXES)) || {};
+    let currentAnswer = "";
+    let currentQuestion = "";
+    let recognition = null;
+    let isListening = false;
+    let radioActive = false;
+    let radioIndex = 0;
+    let currentOralNote = null;
+
+    function switchTab(tab) {
+      stopAllAudio();
+      document.getElementById('tab-study').classList.toggle('hidden', tab !== 'study');
+      document.getElementById('tab-oral').classList.toggle('hidden', tab !== 'oral');
+      document.getElementById('tab-notes').classList.toggle('hidden', tab !== 'notes');
+      const tabKeys = ['study', 'oral', 'notes'];
+      document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+        btn.classList.toggle('active', tabKeys[idx] === tab);
+      });
+      if (tab === 'notes') renderNotes();
+    }
+
+    function clearForm() {
+      document.getElementById('noteTitle').value = "";
+      document.getElementById('noteContent').value = "";
+      document.getElementById('cameraInput').value = "";
+      document.getElementById('galleryPdfInput').value = "";
+      document.getElementById('scanStatus').classList.add('hidden');
+    }
+
+    async function processMultipleFiles(event, targetTextareaId, statusBoxId) {
+      const files = Array.from(event.target.files);
+      if (!files.length) return;
+
+      const statusBox = document.getElementById(statusBoxId);
+      const targetBox = document.getElementById(targetTextareaId);
+      statusBox.classList.remove('hidden');
+
+      if (targetTextareaId === 'noteContent' && !document.getElementById('noteTitle').value) {
+        document.getElementById('noteTitle').value = files[0].name.replace(/\.[^/.]+$/, "");
+      }
+
+      let combinedText = targetBox.value ? targetBox.value + "\n\n" : "";
+
+      try {
+        for (let idx = 0; idx < files.length; idx++) {
+          const file = files[idx];
+          const label = `File ${idx + 1}/${files.length} (${file.name})`;
+
+          if (file.type.startsWith('image/')) {
+            statusBox.innerText = `${label}: Photo scan ho rahi hai (OCR)...`;
+            const result = await Tesseract.recognize(file, 'eng+hin', {
+              logger: m => {
+                if (m.status === 'recognizing text') {
+                  statusBox.innerText = `${label}: ${Math.round(m.progress * 100)}% padh liya...`;
+                }
+              }
+            });
+            const extracted = result.data.text.trim();
+            if (extracted) {
+              combinedText += extracted + "\n\n";
+              targetBox.value = combinedText.trim();
+            }
+          } else if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+            statusBox.innerText = `${label}: PDF padh raha hoon...`;
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            for (let p = 1; p <= pdf.numPages; p++) {
+              statusBox.innerText = `${label}: Page ${p} / ${pdf.numPages} padh raha hoon...`;
+              const page = await pdf.getPage(p);
+              const textContent = await page.getTextContent();
+              const pageText = textContent.items.map(item => item.str).join(" ");
+              combinedText += pageText + "\n\n";
+            }
+            targetBox.value = combinedText.trim();
+          } else {
+            const text = await file.text();
+            combinedText += text + "\n\n";
+            targetBox.value = combinedText.trim();
+          }
+        }
+        statusBox.innerText = `Complete! ${files.length} file(s) scan ho gayi. Neeche 'Note Save Karein' dabayein.`;
+      } catch (err) {
+        statusBox.innerText = "File padhne mein dikkat aayi: " + err.message;
+      }
+    }
+
+    function toggleMic(mode) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("Kripya Google Chrome ya Android WebView permissions allow karein.");
+        return;
+      }
+      if (isListening && recognition) {
+        recognition.stop();
+        return;
+      }
+
+      stopAllAudio();
+      recognition = new SpeechRecognition();
+      recognition.lang = document.getElementById('langSelect').value;
+      recognition.interimResults = false;
+
+      const btnId = mode === 'oral' ? 'oralMicBtn' : 'micBtn';
+      const statusId = mode === 'oral' ? 'oralMicStatus' : 'micStatus';
+
+      recognition.onstart = () => {
+        isListening = true;
+        document.getElementById(btnId).classList.add('listening');
+        document.getElementById(btnId).innerText = "SUN RAHA HOON...";
+        document.getElementById(statusId).innerText = "Boliye...";
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        if (mode === 'oral') {
+          evaluateOralAnswer(transcript);
+        } else {
+          document.getElementById('questionInput').value = transcript;
+          document.getElementById(statusId).innerText = "Sawal sun liya gaya!";
+          searchAnswer();
+        }
+      };
+
+      recognition.onerror = (e) => {
+        document.getElementById(statusId).innerText = "Mic error: " + e.error;
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        document.getElementById(btnId).classList.remove('listening');
+        document.getElementById(btnId).innerText = mode === 'oral' ? "JAWAB BOLEIN" : "MIC";
+      };
+
+      recognition.start();
+    }
+
+    // SMART PARAGRAPH EXTRACTION (Sirf wahi hissa nikalega jo poocha gaya hai)
+    function extractRelevantParagraph(content, keywords) {
+      const chunks = content.split(/\n\s*\n|(?<=[.?!।])\s+(?=[A-Z0-9])/);
+      if (chunks.length <= 1) return content;
+
+      let bestChunk = chunks[0];
+      let bestScore = 0;
+      chunks.forEach(chunk => {
+        const lower = chunk.toLowerCase();
+        let score = 0;
+        keywords.forEach(kw => { if (lower.includes(kw)) score++; });
+        if (score > bestScore) {
+          bestScore = score;
+          bestChunk = chunk;
+        }
+      });
+      return bestChunk.trim();
+    }
+
+    function searchAnswer() {
+      const q = document.getElementById('questionInput').value.trim();
+      if (!q) return;
+      currentQuestion = q;
+      const qLower = q.toLowerCase();
+
+      for (let savedQ in customFixes) {
+        if (qLower.includes(savedQ.toLowerCase()) || savedQ.toLowerCase().includes(qLower)) {
+          showAnswer(customFixes[savedQ], "Sudhara gaya sahi jawab");
+          return;
+        }
+      }
+
+      const keywords = qLower.split(/\s+/).filter(w => w.length > 2);
+      let bestMatch = null;
+      let highestScore = 0;
+
+      notes.forEach(note => {
+        const text = (note.title + " " + note.content).toLowerCase();
+        let score = 0;
+        keywords.forEach(kw => {
+          if (text.includes(kw)) score++;
+        });
+        if
